@@ -1,7 +1,8 @@
 name: Static musl binaries
-# Builds coldsnap as a fully static musl executable for amd64 and arm64 on
-# native runners, checks it runs without a musl loader, and on a v* tag
-# publishes both with SHA256SUMS and build provenance to the GitHub release.
+# Runs the project's checks (rust.yml), then builds coldsnap as a fully static
+# musl executable for amd64 and arm64 on native runners, checks it runs without
+# a musl loader, and on a v* tag publishes both with SHA256SUMS and build
+# provenance to the GitHub release.
 on:
   push:
     tags: ["v*"]
@@ -10,16 +11,22 @@ on:
 permissions: {}
 
 jobs:
+  checks:
+    uses: ./.github/workflows/rust.yml
+    permissions:
+      contents: read
+
   build:
+    needs: checks
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-24.04
+            runner: ubuntu-26.04
             target: x86_64-unknown-linux-musl
           - arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
             target: aarch64-unknown-linux-musl
     runs-on: ${{ matrix.runner }}
     permissions:
@@ -61,7 +68,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       id-token: write
