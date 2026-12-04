@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1
+# coldsnap from the release's static musl binaries: no shell, no libc, only
+# the binary and a CA bundle (rustls reads the system trust store).
+# The build context is a directory holding coldsnap-<version>-linux-<arch>.
+
+# Only its CA bundle is used, so pull it for the build platform; nothing here runs.
+FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS certs
+
+FROM scratch
+ARG TARGETARCH
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY coldsnap-*-linux-${TARGETARCH} /coldsnap
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+USER 65532:65532
+ENTRYPOINT ["/coldsnap"]
