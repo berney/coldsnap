@@ -53,7 +53,8 @@ jobs:
         run: |
           bin="target/$TARGET/release/coldsnap"
           file "$bin"
-          file "$bin" | grep -q "statically linked"
+          # amd64 links as static-pie, arm64 as plain static; both need no loader.
+          file "$bin" | grep -qE "statically linked|static-pie linked"
           "$bin" --help > /dev/null
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           mkdir dist
